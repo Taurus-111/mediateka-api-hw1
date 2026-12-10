@@ -37,6 +37,7 @@
     "setup": "node -e \"fs.existsSync('.env') || fs.copyFileSync('.env.example', '.env')\" && npm install && prisma generate",
     "db:reset": "prisma migrate reset --force && prisma db seed",
     "dev": "node --watch --env-file=.env src/server.ts",
+    "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc",
     "format": "prettier --write .",

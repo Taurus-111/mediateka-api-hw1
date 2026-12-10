@@ -45,6 +45,7 @@ model MediaItem {
   type        MediaType
   status      MediaStatus @default(planned)
   rating      Int?
+  notes       String?
   completedAt DateTime?
   userId      Int
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)

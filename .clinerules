@@ -1,0 +1,35 @@
+# Project Instructions & Guidelines (.clinerules)
+
+## Overview
+- **Project Name:** `mediateka-api`
+- **Description:** A REST API to keep a personal list of books, movies, series, and games (Mediateka).
+- **Tech Stack:** Node.js (v24+), Express 5, TypeScript (NodeNext ESM), Prisma 7 with SQLite (`better-sqlite3`), Zod (v4), Pino, Cookie-parser, Vitest.
+
+## Environment & Commands (Windows PowerShell)
+When running npm commands in Windows PowerShell, **always use `npm.cmd`** instead of `npm` to avoid execution issues.
+
+### Available Scripts:
+- **Setup:** `npm.cmd run setup` (creates `.env`, installs dependencies, generates Prisma client)
+- **Database Reset / Seed:** `npm.cmd run db:reset` (resets SQLite DB, applies migrations, loads seed data)
+- **Development Server:** `npm.cmd run dev` (starts server with file watching via Node.js watch mode)
+- **Linting:** `npm.cmd run lint` (runs ESLint)
+- **Type Checking:** `npm.cmd run typecheck` (runs TypeScript compiler check)
+- **Formatting:** `npm.cmd run format` or `npm.cmd run format:check` (Prettier)
+
+## Architecture & Code Conventions
+1. **Module System & Imports:**
+   - Uses ES Modules with TypeScript (`verbatimModuleSyntax`, `node` module resolution).
+   - Relative imports require explicit `.ts` extensions (e.g., `import { app } from "./app.ts";`).
+2. **Validation & Errors:**
+   - Use Zod schemas for runtime request validation.
+   - Use centralized error handling middleware (`src/middleware/error-handler.ts`).
+3. **Database & ORM:**
+   - Prisma 7 with SQLite (`src/db/prisma.ts`). Migrations are located in `prisma/migrations/`.
+4. **Authentication:**
+   - Session-based authentication using cookies (`cookie-parser`, hashed tokens).
+
+## Agent Rules
+- Always use `npm.cmd` for npm commands in PowerShell environments.
+- Always use absolute paths when referencing files.
+- Adhere strictly to TypeScript type safety and existing code style/conventions.
+- Validate changes by running `npm.cmd run typecheck` and `npm.cmd run lint`.

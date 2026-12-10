@@ -8,11 +8,19 @@ const titleSchema = z.string().trim().min(1).max(100);
 
 export const ratingSchema = z.number().int().min(1).max(5);
 
+export const notesSchema = z
+  .union([
+    z.string().trim().max(1000, "Notes must be at most 1000 characters").transform((val) => (val === "" ? null : val)),
+    z.null(),
+  ])
+  .optional();
+
 export const createMediaSchema = z.strictObject({
   title: titleSchema,
   type: mediaTypeSchema,
   status: mediaStatusSchema.default("planned"),
   rating: ratingSchema.optional(),
+  notes: notesSchema,
 });
 
 export const updateMediaSchema = z
@@ -21,6 +29,7 @@ export const updateMediaSchema = z
     type: mediaTypeSchema.optional(),
     status: mediaStatusSchema.optional(),
     rating: ratingSchema.optional(),
+    notes: notesSchema,
   })
   .refine((changes) => Object.keys(changes).length > 0, {
     error: "At least one field is required",
@@ -30,6 +39,9 @@ export const updateMediaSchema = z
 
 export const listMediaQuerySchema = z.object({
   status: mediaStatusSchema.optional(),
+  type: mediaTypeSchema.optional(),
+  search: z.string().trim().min(1).optional(),
+  sort: z.enum(["rating_asc", "rating_desc"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -39,6 +51,7 @@ export const mediaIdParamsSchema = z.object({
 });
 
 export type MediaStatusValue = z.infer<typeof mediaStatusSchema>;
+export type MediaTypeValue = z.infer<typeof mediaTypeSchema>;
 export type CreateMediaInput = z.infer<typeof createMediaSchema>;
 export type UpdateMediaInput = z.infer<typeof updateMediaSchema>;
 export type ListMediaQuery = z.infer<typeof listMediaQuerySchema>;
