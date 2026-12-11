@@ -5,8 +5,10 @@ const TEST_DATABASE_URL = "file:./test.db";
 
 export function setup(): void {
   rmSync("test.db", { force: true });
-  execSync("npx prisma migrate deploy", {
+  const npxCmd = process.platform === "win32" ? "npx.cmd" : "npx";
+  execSync(`${npxCmd} prisma migrate deploy`, {
     stdio: "inherit",
     env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
   });
 }
+

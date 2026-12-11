@@ -3,6 +3,26 @@ import request from "supertest";
 import { app } from "../app.ts";
 import { prisma } from "../db/prisma.ts";
 
+type MediaItemResponse = {
+  id: number;
+  title: string;
+  type: string;
+  status: string;
+  rating: number | null;
+  notes: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type MediaListResponse = {
+  items: MediaItemResponse[];
+  page: number;
+  perPage: number;
+  totalItems: number;
+  totalPages: number;
+};
+
 describe("Media Search & List API", () => {
   let cookie: string;
 
@@ -38,11 +58,12 @@ describe("Media Search & List API", () => {
       .get("/media?search=Matrix")
       .set("Cookie", cookie);
 
+    const body = res.body as MediaListResponse;
     expect(res.status).toBe(200);
-    expect(res.body.items).toHaveLength(2);
-    expect(res.body.totalItems).toBe(2);
-    expect(res.body.items.map((i: any) => i.title)).toContain("The Matrix");
-    expect(res.body.items.map((i: any) => i.title)).toContain("Matrix Reloaded");
+    expect(body.items).toHaveLength(2);
+    expect(body.totalItems).toBe(2);
+    expect(body.items.map((i) => i.title)).toContain("The Matrix");
+    expect(body.items.map((i) => i.title)).toContain("Matrix Reloaded");
   });
 
   it("should combine search with status filter, pagination and sorting", async () => {
@@ -60,11 +81,12 @@ describe("Media Search & List API", () => {
       .get("/media?search=Matrix&status=completed")
       .set("Cookie", cookie);
 
+    const body = res.body as MediaListResponse;
     expect(res.status).toBe(200);
-    expect(res.body.items).toHaveLength(1);
-    expect(res.body.totalItems).toBe(1);
-    expect(res.body.items[0].title).toBe("The Matrix");
-    expect(res.body.items[0].status).toBe("completed");
+    expect(body.items).toHaveLength(1);
+    expect(body.totalItems).toBe(1);
+    expect(body.items[0]?.title).toBe("The Matrix");
+    expect(body.items[0]?.status).toBe("completed");
   });
 
   it("should validate search parameter (reject empty string)", async () => {
@@ -90,10 +112,11 @@ describe("Media Search & List API", () => {
       .get("/media?type=movie")
       .set("Cookie", cookie);
 
+    const body = res.body as MediaListResponse;
     expect(res.status).toBe(200);
-    expect(res.body.items).toHaveLength(1);
-    expect(res.body.items[0].title).toBe("Matrix");
-    expect(res.body.items[0].type).toBe("movie");
+    expect(body.items).toHaveLength(1);
+    expect(body.items[0]?.title).toBe("Matrix");
+    expect(body.items[0]?.type).toBe("movie");
   });
 
   it("should validate type parameter (reject invalid type with 400)", async () => {
@@ -124,12 +147,13 @@ describe("Media Search & List API", () => {
       .get("/media?type=movie&status=completed&search=Matrix")
       .set("Cookie", cookie);
 
+    const body = res.body as MediaListResponse;
     expect(res.status).toBe(200);
-    expect(res.body.items).toHaveLength(1);
-    expect(res.body.totalItems).toBe(1);
-    expect(res.body.items[0].title).toBe("The Matrix");
-    expect(res.body.items[0].type).toBe("movie");
-    expect(res.body.items[0].status).toBe("completed");
+    expect(body.items).toHaveLength(1);
+    expect(body.totalItems).toBe(1);
+    expect(body.items[0]?.title).toBe("The Matrix");
+    expect(body.items[0]?.type).toBe("movie");
+    expect(body.items[0]?.status).toBe("completed");
   });
   it("should create media item with notes and handle empty string / whitespace as null", async () => {
     const res = await request(app)
@@ -137,16 +161,18 @@ describe("Media Search & List API", () => {
       .set("Cookie", cookie)
       .send({ title: "Book with notes", type: "book", notes: "  Great read!  " });
 
+    const body = res.body as MediaItemResponse;
     expect(res.status).toBe(201);
-    expect(res.body.notes).toBe("Great read!");
+    expect(body.notes).toBe("Great read!");
 
     const resEmpty = await request(app)
       .post("/media")
       .set("Cookie", cookie)
       .send({ title: "Book with empty notes", type: "book", notes: "   " });
 
+    const bodyEmpty = resEmpty.body as MediaItemResponse;
     expect(resEmpty.status).toBe(201);
-    expect(resEmpty.body.notes).toBeNull();
+    expect(bodyEmpty.notes).toBeNull();
   });
 
   it("should update and clear notes via PATCH", async () => {
@@ -155,8 +181,9 @@ describe("Media Search & List API", () => {
       .set("Cookie", cookie)
       .send({ title: "Movie", type: "movie", notes: "Initial note" });
 
+    const createBody = createRes.body as MediaItemResponse;
     expect(createRes.status).toBe(201);
-    const id = createRes.body.id;
+    const id = createBody.id;
 
     // Update with new notes
     const updateRes = await request(app)
@@ -164,8 +191,9 @@ describe("Media Search & List API", () => {
       .set("Cookie", cookie)
       .send({ notes: "Updated note" });
 
+    const updateBody = updateRes.body as MediaItemResponse;
     expect(updateRes.status).toBe(200);
-    expect(updateRes.body.notes).toBe("Updated note");
+    expect(updateBody.notes).toBe("Updated note");
 
     // Clear notes with empty string
     const clearRes1 = await request(app)
@@ -173,8 +201,9 @@ describe("Media Search & List API", () => {
       .set("Cookie", cookie)
       .send({ notes: "" });
 
+    const clearBody1 = clearRes1.body as MediaItemResponse;
     expect(clearRes1.status).toBe(200);
-    expect(clearRes1.body.notes).toBeNull();
+    expect(clearBody1.notes).toBeNull();
 
     // Set notes again and clear with null
     await request(app)
@@ -187,8 +216,9 @@ describe("Media Search & List API", () => {
       .set("Cookie", cookie)
       .send({ notes: null });
 
+    const clearBody2 = clearRes2.body as MediaItemResponse;
     expect(clearRes2.status).toBe(200);
-    expect(clearRes2.body.notes).toBeNull();
+    expect(clearBody2.notes).toBeNull();
   });
 
   it("should reject notes exceeding 1000 characters with 400", async () => {
@@ -199,6 +229,7 @@ describe("Media Search & List API", () => {
 
     expect(res.status).toBe(400);
   });
+
   it("should sort media items by rating with nulls last (rating_asc, rating_desc)", async () => {
     // Create items with ratings and null ratings (completed items can have ratings, planned items have null)
     await request(app)
@@ -220,21 +251,23 @@ describe("Media Search & List API", () => {
       .get("/media?sort=rating_asc")
       .set("Cookie", cookie);
 
+    const bodyAsc = resAsc.body as MediaListResponse;
     expect(resAsc.status).toBe(200);
-    expect(resAsc.body.items).toHaveLength(3);
-    expect(resAsc.body.items[0].rating).toBe(2);
-    expect(resAsc.body.items[1].rating).toBe(5);
-    expect(resAsc.body.items[2].rating).toBeNull();
+    expect(bodyAsc.items).toHaveLength(3);
+    expect(bodyAsc.items[0]?.rating).toBe(2);
+    expect(bodyAsc.items[1]?.rating).toBe(5);
+    expect(bodyAsc.items[2]?.rating).toBeNull();
 
     const resDesc = await request(app)
       .get("/media?sort=rating_desc")
       .set("Cookie", cookie);
 
+    const bodyDesc = resDesc.body as MediaListResponse;
     expect(resDesc.status).toBe(200);
-    expect(resDesc.body.items).toHaveLength(3);
-    expect(resDesc.body.items[0].rating).toBe(5);
-    expect(resDesc.body.items[1].rating).toBe(2);
-    expect(resDesc.body.items[2].rating).toBeNull();
+    expect(bodyDesc.items).toHaveLength(3);
+    expect(bodyDesc.items[0]?.rating).toBe(5);
+    expect(bodyDesc.items[1]?.rating).toBe(2);
+    expect(bodyDesc.items[2]?.rating).toBeNull();
   });
 
 
