@@ -1,0 +1,14 @@
+﻿.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*
+*password*
+*credentials*
+id_rsa*
+node_modules/
+.git/
+dist/
+build/
